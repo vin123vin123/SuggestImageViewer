@@ -72,3 +72,30 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install Buildozer system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential git zip unzip autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 \
+            cmake libffi-dev libssl-dev libsqlite3-dev \
+            libjpeg-dev libpng-dev libfreetype6-dev \
+            automake gettext lld
+
+      - name: Build Android APK with Buildozer
+        run: |
+          set -o pipefail
+          yes | buildozer -v android debug | tee build.log || true
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+          if [ -d "$SDK_ROOT/build-tools" ]; then
+            find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 ! -name "34.*" -exec rm -rf {} +
+          fi
+          SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" | head -n 1)
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "build-tools;34.0.0" "platforms;android-34"
+          fi
+          if ! yes | buildozer -v android debug | tee build.log; then
+            echo "=== EXACT ERROR DETAILS ==="
+            grep -B 15 -A 5 "# Command failed:" build.log || tail -n 60 build.log
+            exit 1
+          fi
