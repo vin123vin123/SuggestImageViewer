@@ -18,11 +18,13 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install system build packages
+      - name: Install system build packages and AIDL
         run: |
+          echo "google-android-build-tools-34.0.0-installer google-android-build-tools-34.0.0-installer/accepted-google-android-build-tools-34.0.0-installer boolean true" | sudo debconf-set-selections
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config \
-            zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev automake autopoint gettext
+            zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev automake autopoint gettext \
+            google-android-build-tools-34.0.0-installer
 
       - name: Install Buildozer and Cython
         run: |
@@ -35,36 +37,16 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-sdk-v4-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-sdk-v5-${{ hashFiles('buildozer.spec') }}
 
-      - name: Setup Android SDK, Licenses & AIDL (Direct Download)
+      - name: Link AIDL and Pre-accept SDK Licenses
         run: |
           SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
-          mkdir -p "$SDK_DIR/cmdline-tools" "$SDK_DIR/build-tools" "$SDK_DIR/licenses"
-
+          mkdir -p "$SDK_DIR/build-tools" "$SDK_DIR/licenses"
           printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$SDK_DIR/licenses/android-sdk-license"
           printf "\n84831b9409646a918e30573bab4c9c91346d8abd" > "$SDK_DIR/licenses/android-sdk-preview-license"
           printf "\nd975f751698a77b662f1254ddbeed3901e976f5a" > "$SDK_DIR/licenses/intel-android-extra-license"
-
-          if [ ! -f "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
-            rm -rf "$SDK_DIR/cmdline-tools" cmdtools.zip
-            mkdir -p "$SDK_DIR/cmdline-tools"
-            curl --fail --retry 5 --retry-delay 5 -L "https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip" -o cmdtools.zip
-            unzip -q cmdtools.zip -d "$SDK_DIR/cmdline-tools"
-            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
-            rm -f cmdtools.zip
-          fi
-
-          if [ ! -f "$SDK_DIR/build-tools/34.0.0/aidl" ]; then
-            rm -rf "$SDK_DIR/build-tools/34.0.0" build-tools.zip
-            curl --fail --retry 5 --retry-delay 5 -L "https://dl.google.com/android/repository/build-tools_r34-linux.zip" -o build-tools.zip
-            unzip -q build-tools.zip -d "$SDK_DIR/build-tools"
-            if [ -d "$SDK_DIR/build-tools/android-14" ]; then
-              mv "$SDK_DIR/build-tools/android-14" "$SDK_DIR/build-tools/34.0.0"
-            fi
-            chmod +x "$SDK_DIR/build-tools/34.0.0/aidl"
-            rm -f build-tools.zip
-          fi
+          ln -sfn /usr/lib/android-sdk/build-tools/34.0.0 "$SDK_DIR/build-tools/34.0.0"
 
       - name: Build Debug APK
         run: buildozer -v android debug
