@@ -35,7 +35,7 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-sdk-v3-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-sdk-v4-${{ hashFiles('buildozer.spec') }}
 
       - name: Setup Android SDK, Licenses & AIDL (Direct Download)
         run: |
@@ -49,7 +49,7 @@ jobs:
           if [ ! -f "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
             rm -rf "$SDK_DIR/cmdline-tools" cmdtools.zip
             mkdir -p "$SDK_DIR/cmdline-tools"
-            curl --fail --retry 5 --retry-delay 5 -L "https://google.com" -o cmdtools.zip
+            curl --fail --retry 5 --retry-delay 5 -L "https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip" -o cmdtools.zip
             unzip -q cmdtools.zip -d "$SDK_DIR/cmdline-tools"
             mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
             rm -f cmdtools.zip
@@ -57,7 +57,7 @@ jobs:
 
           if [ ! -f "$SDK_DIR/build-tools/34.0.0/aidl" ]; then
             rm -rf "$SDK_DIR/build-tools/34.0.0" build-tools.zip
-            curl --fail --retry 5 --retry-delay 5 -L "https://google.com" -o build-tools.zip
+            curl --fail --retry 5 --retry-delay 5 -L "https://dl.google.com/android/repository/build-tools_r34-linux.zip" -o build-tools.zip
             unzip -q build-tools.zip -d "$SDK_DIR/build-tools"
             if [ -d "$SDK_DIR/build-tools/android-14" ]; then
               mv "$SDK_DIR/build-tools/android-14" "$SDK_DIR/build-tools/34.0.0"
